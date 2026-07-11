@@ -1,7 +1,7 @@
 {
   "name": "adb-plugin-aegis",
   "version": "1.0.1",
-  "description": "Automated threat detection for Advanced Discord Bot — anti-raid, anti-spam, anti-link, anti-alt",
+  "description": "Automated threat detection for Advanced Discord Bot \u2014 anti-raid, anti-spam, anti-link, anti-alt",
   "main": "index.js",
   "files": [
     "index.js",
@@ -22,8 +22,8 @@
     "automod",
     "anti-raid"
   ],
-  "author": "dead",
-  "license": "MIT",
+  "author": "DeadIndian",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "node-cron": "^3.0.3"
   },

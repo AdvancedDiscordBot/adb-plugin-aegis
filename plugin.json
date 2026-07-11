@@ -3,22 +3,65 @@
   "displayName": "Aegis",
   "version": "1.0.0",
   "description": "Automated threat detection: anti-raid, anti-spam, anti-link, anti-alt. Each module independently toggleable.",
-  "author": "dead",
+  "author": "DeadIndian",
   "main": "index.js",
   "requiresRestart": false,
-  "permissions": ["db.read", "db.write", "commands.register"],
-  "discordPermissions": ["BanMembers", "KickMembers", "ModerateMembers", "ManageMessages"],
+  "permissions": [
+    "db.read",
+    "db.write",
+    "commands.register"
+  ],
+  "discordPermissions": [
+    "BanMembers",
+    "KickMembers",
+    "ModerateMembers",
+    "ManageMessages"
+  ],
   "configSchema": {
     "type": "object",
     "properties": {
-      "log_channel_id": { "type": "string", "default": null },
-      "raid_joins": { "type": "number", "default": 10 },
-      "raid_seconds": { "type": "number", "default": 10 },
-      "spam_messages": { "type": "number", "default": 5 },
-      "spam_seconds": { "type": "number", "default": 3 },
-      "spam_action": { "type": "string", "enum": ["warn", "mute", "kick", "ban"], "default": "mute" },
-      "alt_min_age_days": { "type": "number", "default": 7 },
-      "alt_action": { "type": "string", "enum": ["flag", "kick"], "default": "flag" }
+      "log_channel_id": {
+        "type": "string",
+        "default": null
+      },
+      "raid_joins": {
+        "type": "number",
+        "default": 10
+      },
+      "raid_seconds": {
+        "type": "number",
+        "default": 10
+      },
+      "spam_messages": {
+        "type": "number",
+        "default": 5
+      },
+      "spam_seconds": {
+        "type": "number",
+        "default": 3
+      },
+      "spam_action": {
+        "type": "string",
+        "enum": [
+          "warn",
+          "mute",
+          "kick",
+          "ban"
+        ],
+        "default": "mute"
+      },
+      "alt_min_age_days": {
+        "type": "number",
+        "default": 7
+      },
+      "alt_action": {
+        "type": "string",
+        "enum": [
+          "flag",
+          "kick"
+        ],
+        "default": "flag"
+      }
     }
   }
 }
