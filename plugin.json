@@ -1,16 +1,50 @@
 {
   "name": "adb-plugin-aegis",
   "displayName": "Aegis",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "Automated threat detection: anti-raid, anti-spam, anti-link, anti-alt. Each module independently toggleable.",
   "author": "DeadIndian",
   "main": "index.js",
-  "requiresRestart": false,
-  "permissions": [
-    "db.read",
-    "db.write",
-    "commands.register"
-  ],
+  "requiresRestart": true,
+  "isolation": false,
+  "manifestVersion": 2,
+  "process": {
+    "model": "persistent",
+    "maxExecutionMs": 10000,
+    "memoryMb": 256,
+    "persistentReason": "Runs un-isolated (system:raw-client) for raid lockdown (channel permission edits, verification level) and account-age checks that the sandboxed RPC surface cannot express."
+  },
+  "capabilities": {
+    "system": ["raw-client"],
+    "storage": ["own-collection"],
+    "discord": [
+      "BanMembers",
+      "KickMembers",
+      "ModerateMembers",
+      "ManageMessages",
+      "ManageChannels",
+      "ManageGuild"
+    ],
+    "hooks": ["subscribe"]
+  },
+  "permissions": {
+    "system": ["raw-client"],
+    "storage": ["own-collection"],
+    "discord": [
+      "BanMembers",
+      "KickMembers",
+      "ModerateMembers",
+      "ManageMessages",
+      "ManageChannels",
+      "ManageGuild"
+    ],
+    "hooks": ["subscribe"],
+    "network": { "outbound": [] },
+    "filesystem": { "read": [], "write": [] },
+    "childProcess": false,
+    "nativeAddons": false
+  },
+  "declaredDependencies": [{ "package": "node-cron", "version": "^3.0.3" }],
   "discordPermissions": [
     "BanMembers",
     "KickMembers",
@@ -20,46 +54,20 @@
   "configSchema": {
     "type": "object",
     "properties": {
-      "log_channel_id": {
-        "type": "string",
-        "default": null
-      },
-      "raid_joins": {
-        "type": "number",
-        "default": 10
-      },
-      "raid_seconds": {
-        "type": "number",
-        "default": 10
-      },
-      "spam_messages": {
-        "type": "number",
-        "default": 5
-      },
-      "spam_seconds": {
-        "type": "number",
-        "default": 3
-      },
+      "log_channel_id": { "type": "string", "default": null },
+      "raid_joins": { "type": "number", "default": 10 },
+      "raid_seconds": { "type": "number", "default": 10 },
+      "spam_messages": { "type": "number", "default": 5 },
+      "spam_seconds": { "type": "number", "default": 3 },
       "spam_action": {
         "type": "string",
-        "enum": [
-          "warn",
-          "mute",
-          "kick",
-          "ban"
-        ],
+        "enum": ["warn", "mute", "kick", "ban"],
         "default": "mute"
       },
-      "alt_min_age_days": {
-        "type": "number",
-        "default": 7
-      },
+      "alt_min_age_days": { "type": "number", "default": 7 },
       "alt_action": {
         "type": "string",
-        "enum": [
-          "flag",
-          "kick"
-        ],
+        "enum": ["flag", "kick"],
         "default": "flag"
       }
     }
