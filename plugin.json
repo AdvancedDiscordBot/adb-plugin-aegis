@@ -1,7 +1,7 @@
 {
   "name": "adb-plugin-aegis",
   "displayName": "Aegis",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Automated threat detection: anti-raid, anti-spam, anti-link, anti-alt. Each module independently toggleable.",
   "author": "DeadIndian",
   "main": "index.js",
@@ -45,6 +45,23 @@
     "nativeAddons": false
   },
   "declaredDependencies": [{ "package": "node-cron", "version": "^3.0.3" }],
+  "engines": {
+    "core": ">=2.0.0",
+    "plugins": { "administration": ">=2.0.0" }
+  },
+  "settings": {
+    "commandPermissions": true,
+    "schema": [
+      { "key": "log_channel_id", "type": "channel", "label": "Security log channel" },
+      { "key": "raid_joins", "type": "number", "label": "Raid: joins threshold" },
+      { "key": "raid_seconds", "type": "number", "label": "Raid: window (seconds)" },
+      { "key": "spam_messages", "type": "number", "label": "Spam: message threshold" },
+      { "key": "spam_seconds", "type": "number", "label": "Spam: window (seconds)" },
+      { "key": "spam_action", "type": "select", "label": "Spam action", "options": [{ "value": "warn", "label": "Warn" }, { "value": "mute", "label": "Mute" }, { "value": "kick", "label": "Kick" }, { "value": "ban", "label": "Ban" }] },
+      { "key": "alt_min_age_days", "type": "number", "label": "Alt: min account age (days)" },
+      { "key": "alt_action", "type": "select", "label": "Alt action", "options": [{ "value": "flag", "label": "Flag" }, { "value": "kick", "label": "Kick" }] }
+    ]
+  },
   "discordPermissions": [
     "BanMembers",
     "KickMembers",
