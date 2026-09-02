@@ -143,6 +143,34 @@ async function run() {
   }
 
   // -----------------------------------------------------------------------
+  // 7. Member-scope identity fields: a flagged event must set BOTH
+  //    targetUserId and userId to the target's ID (platform member pages
+  //    query {guildId, userId}).
+  // -----------------------------------------------------------------------
+  console.log("\n7. Member-scope identity fields");
+  const ctx3 = createMockCtx();
+  await load(ctx3);
+
+  const GUILD3 = "test-guild-003";
+  const TARGET = "target-user-42";
+  await setGuildConfig(ctx3, GUILD3, { link_enabled: true, link_block_invites: true });
+
+  await ctx3.emitEvent("messageCreate", {
+    author: { id: TARGET, bot: false },
+    guild: { id: GUILD3 },
+    member: null,
+    content: "join my server https://discord.gg/abc123",
+    delete: () => Promise.resolve(),
+  });
+
+  const logStore = ctx3.modelStores.get("plugin_adb-plugin-aegis_log") || [];
+  const linkLog = logStore.find((d) => d.module === "link");
+  assert(linkLog, "blocked link created a log entry");
+  assert(linkLog && linkLog.targetUserId === TARGET, "log entry targetUserId === target ID");
+  assert(linkLog && linkLog.userId === TARGET, "log entry userId === target ID");
+  assert(logStore.every((d) => d.userId === d.targetUserId), "every log entry has userId === targetUserId");
+
+  // -----------------------------------------------------------------------
   // Summary
   // -----------------------------------------------------------------------
   console.log(`\n=== Results: ${passed} passed, ${failed} failed ===\n`);

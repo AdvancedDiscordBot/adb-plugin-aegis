@@ -1,7 +1,7 @@
 {
   "name": "adb-plugin-aegis",
   "displayName": "Aegis",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Automated threat detection: anti-raid, anti-spam, anti-link, anti-alt. Each module independently toggleable.",
   "author": "DeadIndian",
   "main": "index.js",
@@ -68,6 +68,26 @@
     "ModerateMembers",
     "ManageMessages"
   ],
+  "webUi": {
+    "memberPages": [
+      {
+        "path": "/me/security-record",
+        "label": "My Security Record",
+        "icon": "ShieldCheck",
+        "source": { "model": "log", "scope": "member", "sort": { "triggeredAt": -1 }, "limit": 50 },
+        "view": {
+          "type": "table",
+          "columns": [
+            { "field": "module", "label": "Module" },
+            { "field": "action", "label": "Action" },
+            { "field": "reason", "label": "Reason" },
+            { "field": "triggeredAt", "label": "When" }
+          ],
+          "empty": "You have a clean security record in this server."
+        }
+      }
+    ]
+  },
   "configSchema": {
     "type": "object",
     "properties": {
