@@ -23,7 +23,10 @@
       "ModerateMembers",
       "ManageMessages",
       "ManageChannels",
-      "ManageGuild"
+      "ManageGuild",
+      "ManageRoles",
+      "SendMessages",
+      "EmbedLinks"
     ],
     "hooks": ["subscribe"]
   },
@@ -36,7 +39,10 @@
       "ModerateMembers",
       "ManageMessages",
       "ManageChannels",
-      "ManageGuild"
+      "ManageGuild",
+      "ManageRoles",
+      "SendMessages",
+      "EmbedLinks"
     ],
     "hooks": ["subscribe"],
     "network": { "outbound": [] },
@@ -66,7 +72,12 @@
     "BanMembers",
     "KickMembers",
     "ModerateMembers",
-    "ManageMessages"
+    "ManageMessages",
+    "ManageChannels",
+    "ManageGuild",
+    "ManageRoles",
+    "SendMessages",
+    "EmbedLinks"
   ],
   "webUi": {
     "memberPages": [
