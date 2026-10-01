@@ -24,11 +24,11 @@ Then add `"adb-plugin-aegis"` to your ADB plugin list.
 
 ## Required Bot Permissions
 
-- Manage Channels (for lockdown)
+- Manage Roles in the affected channels (to edit lockdown permission overwrites)
 - Kick Members / Ban Members (for anti-alt/spam enforcement)
 - Moderate Members (timeout, for spam mute)
 - Manage Messages (to delete spam/links)
-- Set Verification Level (for raid lockdown)
+- Manage Guild (to change the verification level for raid lockdown)
 - Send Messages + Embed Links (for log channel output)
 
 ## Configuration Commands
@@ -54,7 +54,7 @@ All `/antimod` subcommands require **Administrator** permission.
 ```
 
 When the threshold is hit, Aegis automatically:
-1. Sets server verification to **HIGH**
+1. Saves the original verification level and each affected channel's `@everyone` Send Messages state, then raises verification to at least **HIGH** (never lowering VERY_HIGH)
 2. Denies `SendMessages` for `@everyone` in all text channels
 3. Logs to the configured log channel
 
@@ -63,6 +63,13 @@ To lift manually:
 ```
 /antiraid lockdown
 ```
+
+Lifting restores the saved allow/deny/inherit states and original verification
+level, not guessed defaults. Unrelated permissions and newly created channels are
+left alone. This only changes `@everyone`; explicit role/member allows can still
+permit sending messages. Failed changes are reported as incomplete and retain the
+snapshot for a restoration retry, including across restarts. Lockdowns created by
+older versions without a snapshot need manual restoration; Aegis refuses to guess.
 
 ### Anti-Spam
 
