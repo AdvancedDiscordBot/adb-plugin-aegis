@@ -1,7 +1,7 @@
 {
   "name": "adb-plugin-aegis",
   "displayName": "Aegis",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Automated threat detection: anti-raid, anti-spam, anti-link, anti-alt. Each module independently toggleable.",
   "author": "DeadIndian",
   "main": "index.js",

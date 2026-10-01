@@ -1,6 +1,6 @@
 {
   "name": "adb-plugin-aegis",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Automated threat detection for Advanced Discord Bot — anti-raid, anti-spam, anti-link, anti-alt",
   "main": "index.js",
   "files": [
