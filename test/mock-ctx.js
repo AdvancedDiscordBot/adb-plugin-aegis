@@ -30,32 +30,41 @@ function createMockCtx({ pluginName = "adb-plugin-aegis" } = {}) {
   const db = {
     async getPluginConfig(guildId, pName) {
       const key = `${guildId}:${pName}`;
-      return pluginConfigs.get(key) || { data: {} };
+      return JSON.parse(JSON.stringify(pluginConfigs.get(key) || { data: {} }));
     },
-    async updatePluginConfig(guildId, pName, patch) {
+    async updatePluginConfig(guildId, pName, data) {
       const key = `${guildId}:${pName}`;
-      const existing = pluginConfigs.get(key) || { data: {} };
-      Object.assign(existing.data, patch);
-      pluginConfigs.set(key, existing);
+      const config = JSON.parse(JSON.stringify({ guildId, pluginName: pName, data }));
+      pluginConfigs.set(key, config);
+      return config;
     },
   };
 
   // --- defineModel — fake mongoose model backed by in-memory array ---
-  function defineModel(modelName, _schema) {
+  function defineModel(modelName, schema) {
     const fullName = `plugin_${pluginName}_${modelName}`;
     if (!modelStores.has(fullName)) modelStores.set(fullName, []);
     const store = modelStores.get(fullName);
 
     const model = {
       modelName: fullName,
-      async find(_query) {
-        return [...store];
+      find(query = {}) {
+        const results = store.filter((doc) => Object.entries(query).every(([key, value]) => doc[key] === value));
+        return {
+          lean: async () => results.map((doc) => ({ ...doc })),
+          then: (resolve, reject) => Promise.resolve(results).then(resolve, reject),
+        };
       },
-      async findOne(_query) {
-        return store[0] || null;
+      async findOne(query = {}) {
+        return store.find((doc) => Object.entries(query).every(([key, value]) => doc[key] === value)) || null;
       },
       async create(doc) {
         const entry = { ...doc, _id: String(Math.random()) };
+        for (const [key, path] of Object.entries(schema.paths)) {
+          if (entry[key] === undefined && path.defaultValue !== undefined) {
+            entry[key] = path.getDefault(null, false);
+          }
+        }
         store.push(entry);
         return entry;
       },
@@ -67,18 +76,6 @@ function createMockCtx({ pluginName = "adb-plugin-aegis" } = {}) {
       lean() {
         return this;
       },
-    };
-
-    // Make find() return an object with .lean()
-    const origFind = model.find.bind(model);
-    model.find = async function (query) {
-      const results = await origFind(query);
-      return {
-        // support: await Whitelist.find({ guildId }).lean()
-        lean: () => results,
-        then: (resolve, reject) => Promise.resolve(results).then(resolve, reject),
-        [Symbol.iterator]: results[Symbol.iterator].bind(results),
-      };
     };
 
     return model;
@@ -122,9 +119,10 @@ function createMockCtx({ pluginName = "adb-plugin-aegis" } = {}) {
     }
   }
 
-  return {
+  const ctx = {
     client,
     db,
+    models: null,
     defineModel,
     registerCommand,
     registerEvent,
@@ -137,6 +135,11 @@ function createMockCtx({ pluginName = "adb-plugin-aegis" } = {}) {
     modelStores,
     emitEvent,
   };
+
+  for (const key of Object.keys(ctx)) {
+    Object.defineProperty(ctx, key, { writable: key === "models", configurable: false });
+  }
+  return Object.preventExtensions(ctx);
 }
 
 module.exports = { createMockCtx };

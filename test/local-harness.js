@@ -170,6 +170,10 @@ async function run() {
   assert(linkLog && linkLog.userId === TARGET, "log entry userId === target ID");
   assert(logStore.every((d) => d.userId === d.targetUserId), "every log entry has userId === targetUserId");
 
+  const regressions = await require("./regressions")();
+  passed += regressions.passed;
+  failed += regressions.failed;
+
   // -----------------------------------------------------------------------
   // Summary
   // -----------------------------------------------------------------------
