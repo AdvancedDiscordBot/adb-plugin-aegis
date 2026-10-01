@@ -1,7 +1,8 @@
 "use strict";
 
 const cron = require("node-cron");
-const { getGuildConfig, setGuildConfig } = require("./lib/getConfig");
+const { getGuildConfig } = require("./lib/getConfig");
+const createLockdown = require("./lib/lockdown");
 const { recordJoin, isRaid, clearGuild, joinLog } = require("./lib/raidTracker");
 const { recordMessage, isSpam, clearUser, userLog } = require("./lib/spamTracker");
 const { logAction } = require("./lib/logAction");
@@ -18,10 +19,11 @@ async function load(ctx) {
   // Register mongoose models (namespaced automatically by ADB)
   const AegisLog = ctx.defineModel("log", LogSchema);
   const Whitelist = ctx.defineModel("whitelist", WhitelistSchema);
+  const lockdown = createLockdown(ctx);
 
   // Register slash commands
   ctx.registerCommand(createAntimodCommand(ctx, AegisLog, Whitelist));
-  ctx.registerCommand(createAntiraidCommand(ctx));
+  ctx.registerCommand(createAntiraidCommand(ctx, AegisLog, lockdown));
 
   // -------------------------------------------------------------------------
   // Event: guildMemberAdd — anti-alt + anti-raid
@@ -66,7 +68,7 @@ async function load(ctx) {
       const times = recordJoin(guildId);
       if (isRaid(times, config.raid_joins, config.raid_seconds)) {
         clearGuild(guildId);
-        await triggerLockdown(ctx, member.guild, guildId, config, AegisLog);
+        await triggerLockdown(ctx, member.guild, guildId, config, AegisLog, lockdown);
       }
     }
   });
@@ -189,20 +191,18 @@ async function load(ctx) {
 // ---------------------------------------------------------------------------
 // Internal helper — activate server lockdown
 // ---------------------------------------------------------------------------
-async function triggerLockdown(ctx, guild, guildId, config, AegisLog) {
+async function triggerLockdown(ctx, guild, guildId, config, AegisLog, lockdown) {
   try {
-    await guild.setVerificationLevel(3).catch(() => {}); // HIGH
-
-    const textChannels = guild.channels.cache.filter(
-      (c) => c.isTextBased?.() && typeof c.permissionOverwrites?.edit === "function"
-    );
-    for (const [, channel] of textChannels) {
-      await channel.permissionOverwrites
-        .edit(guild.roles.everyone, { SendMessages: false })
-        .catch(() => {});
+    const result = await lockdown(guild, true);
+    if (!result.changed) return;
+    if (result.failures.length) {
+      await logAction(ctx, AegisLog, guildId, {
+        module: "raid", action: "lockdown_failed", targetUserId: null,
+        reason: result.failures.join("; ").slice(0, 1024),
+      });
+      ctx.logger.error(`[Aegis] Lockdown incomplete in guild ${guildId}`, result.failures);
+      return;
     }
-
-    await setGuildConfig(ctx, guildId, { raid_lockdown_active: true });
 
     await logAction(ctx, AegisLog, guildId, {
       module: "raid",

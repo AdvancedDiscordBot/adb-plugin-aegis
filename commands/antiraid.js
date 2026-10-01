@@ -8,14 +8,13 @@ const { PermissionFlagsBits } = (() => {
   }
 })();
 
-const { getGuildConfig, setGuildConfig } = require("../lib/getConfig");
 const { logAction } = require("../lib/logAction");
 
 /**
  * Factory — returns the /antiraid command object.
  * @param {object} ctx
  */
-module.exports = function createAntiraidCommand(ctx) {
+module.exports = function createAntiraidCommand(ctx, AegisLog, lockdown) {
   const data = {
     name: "antiraid",
     description: "Manually toggle raid lockdown for this server",
@@ -30,7 +29,7 @@ module.exports = function createAntiraidCommand(ctx) {
   };
 
   async function execute(interaction) {
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
+    if (!interaction.guild || !interaction.memberPermissions?.has(PermissionFlagsBits.ModerateMembers)) {
       return interaction.reply({ content: "You need the Moderate Members permission to use this command.", ephemeral: true });
     }
 
@@ -44,81 +43,26 @@ module.exports = function createAntiraidCommand(ctx) {
 
     await interaction.deferReply({ ephemeral: true });
 
-    const config = await getGuildConfig(ctx, guildId);
-
-    if (!config.raid_lockdown_active) {
-      // --- Activate lockdown ---
-      try {
-        await guild.setVerificationLevel(3); // HIGH
-      } catch (err) {
-        ctx.logger.warn("[Aegis] Could not set verification level", err);
-      }
-
-      const textChannels = guild.channels.cache.filter(
-        (c) => c.isTextBased?.() && typeof c.permissionOverwrites?.edit === "function"
-      );
-      for (const [, channel] of textChannels) {
-        await channel.permissionOverwrites
-          .edit(guild.roles.everyone, { SendMessages: false })
-          .catch(() => {});
-      }
-
-      await setGuildConfig(ctx, guildId, { raid_lockdown_active: true });
-      await logAction(ctx, null, guildId, {
-        module: "raid",
-        action: "lockdown_on",
-        targetUserId: null,
-        reason: `Manual lockdown by ${interaction.user.tag}`,
-      });
-
-      if (config.log_channel_id) {
-        const logCh = guild.channels.cache.get(config.log_channel_id);
-        if (logCh?.isTextBased?.()) {
-          await logCh
-            .send(`🔒 **[Aegis] Manual lockdown activated** by ${interaction.user}. Use \`/antiraid lockdown\` to lift.`)
-            .catch(() => {});
-        }
-      }
-
-      ctx.logger.warn(`[Aegis] Manual lockdown activated in guild ${guildId} by ${interaction.user.tag}`);
-      return interaction.editReply("🔒 **Lockdown activated.** All text channels locked, verification level set to HIGH.");
-    } else {
-      // --- Lift lockdown ---
-      try {
-        await guild.setVerificationLevel(2); // MEDIUM
-      } catch (err) {
-        ctx.logger.warn("[Aegis] Could not reset verification level", err);
-      }
-
-      const textChannels = guild.channels.cache.filter(
-        (c) => c.isTextBased?.() && typeof c.permissionOverwrites?.edit === "function"
-      );
-      for (const [, channel] of textChannels) {
-        await channel.permissionOverwrites
-          .edit(guild.roles.everyone, { SendMessages: null }) // inherit
-          .catch(() => {});
-      }
-
-      await setGuildConfig(ctx, guildId, { raid_lockdown_active: false });
-      await logAction(ctx, null, guildId, {
-        module: "raid",
-        action: "lockdown_off",
-        targetUserId: null,
-        reason: `Lockdown lifted by ${interaction.user.tag}`,
-      });
-
-      if (config.log_channel_id) {
-        const logCh = guild.channels.cache.get(config.log_channel_id);
-        if (logCh?.isTextBased?.()) {
-          await logCh
-            .send(`🔓 **[Aegis] Lockdown lifted** by ${interaction.user}.`)
-            .catch(() => {});
-        }
-      }
-
-      ctx.logger.info(`[Aegis] Lockdown lifted in guild ${guildId} by ${interaction.user.tag}`);
-      return interaction.editReply("🔓 **Lockdown lifted.** Text channels unlocked, verification level restored to MEDIUM.");
-    }
+		try {
+			const result = await lockdown(guild);
+			if (result.failures.length) {
+				await logAction(ctx, AegisLog, guildId, {
+					module: "raid", action: result.active ? "lockdown_failed" : "restore_failed", targetUserId: null,
+					reason: result.failures.join("; ").slice(0, 1024),
+				});
+				return interaction.editReply(`Lockdown change incomplete: ${result.failures.join("; ").slice(0, 1200)}. Recovery state is saved. Use \`/antiraid lockdown\` to retry restoration.`);
+			}
+			await logAction(ctx, AegisLog, guildId, {
+				module: "raid", action: result.active ? "lockdown_on" : "lockdown_off", targetUserId: null,
+				reason: `${result.active ? "Manual lockdown" : "Lockdown lifted"} by ${interaction.user.tag}`,
+			});
+			return interaction.editReply(result.active
+				? "**Lockdown activated.** @everyone Send Messages denied in text channels; verification is at least HIGH. Existing role/member overrides still apply. Use `/antiraid lockdown` to lift."
+				: "**Lockdown lifted.** Previous @everyone Send Messages settings and verification level restored.");
+		} catch (err) {
+			ctx.logger.error(`[Aegis] Lockdown change failed in guild ${guildId}`, err);
+			return interaction.editReply(`Lockdown change failed: ${err.message}`);
+		}
   }
 
   return { data, execute };
